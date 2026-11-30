@@ -1,0 +1,30 @@
+.venv
+.vscode
+Dockerfile-front-local
+Dockerfile-otel
+Dockerfile-no-otel
+docker-compose-local.yaml
+*/__pycache__/*
+db/*
+*.sqlite3
+*.pyc
+*.pyo
+bin/
+*.lock
+
+
+# Configurações locais
+.env
+.env.*
+!.env.example
+
+# Arquivos obrigatórios da entrega
+!Dockerfile
+!frontend/Dockerfile
+!docker-compose.yml
+!docker-compose.yaml
+!.dockerignore
+!frontend/.dockerignore
+!frontend/nginx.conf
+# IDE
+.idea/

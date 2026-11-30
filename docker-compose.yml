@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-16-alpine}
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-guess_game}
+      POSTGRES_USER: ${POSTGRES_USER:-guess_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-guess_dev_password}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - data-network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    image: guess-game-backend:${BACKEND_VERSION:-1.0.0}
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      FLASK_APP: run.py
+      FLASK_DB_TYPE: postgres
+      FLASK_DB_HOST: postgres
+      FLASK_DB_PORT: "5432"
+      FLASK_DB_NAME: ${POSTGRES_DB:-guess_game}
+      FLASK_DB_USER: ${POSTGRES_USER:-guess_user}
+      FLASK_DB_PASSWORD: ${POSTGRES_PASSWORD:-guess_dev_password}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - app-network
+      - data-network
+
+    deploy:
+      replicas: 2
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    image: guess-game-frontend:${FRONTEND_VERSION:-1.0.0}
+
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+      args:
+        REACT_APP_BACKEND_URL: /api
+
+    restart: unless-stopped
+
+    ports:
+      - "${APP_PORT:-8080}:80"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - app-network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1/
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
+
+  data-network:
+    driver: bridge
+    internal: true

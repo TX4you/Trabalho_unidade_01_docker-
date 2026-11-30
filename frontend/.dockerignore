@@ -1,0 +1,14 @@
+node_modules
+build
+coverage
+
+.git
+.idea
+.vscode
+
+.env
+.env.*
+*.log
+
+npm-debug.log*
+yarn-error.log*
